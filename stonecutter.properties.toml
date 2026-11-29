@@ -1,8 +1,12 @@
+mod.id = "template"
+mod.version = "0.1.0"
+mod.group = "com.panyaaa256"
+
 deps.fabric_loader = "0.19.3"
 loomx.loom_version = "1.17.19"
 deps.junit = "6.1.3"
 
-# The Minecraft versions mod.yml can choose from. Fabric API: https://fabricmc.net/develop
+# Per Minecraft version. Fabric API: https://fabricmc.net/develop
 
 ["1.20.6"]
 mod.mc_compat = ">=1.20.5 <=1.20.6"

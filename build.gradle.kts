@@ -1,23 +1,13 @@
-import groovy.json.JsonOutput
-import groovy.json.JsonSlurper
-
 plugins {
 	id("dev.kikugie.loom-back-compat")
 	id("dev.kikugie.fletching-table.dependency")
 }
 
-@Suppress("UNCHECKED_CAST")
-val mod = gradle.extra["modConfig"] as Map<String, Any?>
-fun text(key: String): String = requireNotNull(mod[key]?.toString()) { "mod.yml: $key is missing" }
-
-val modId = text("id")
-val modVersion = text("version")
-
-@Suppress("UNCHECKED_CAST")
-val modDependencies = (mod["dependencies"] as List<Map<String, Any?>>?).orEmpty()
+val modId = sc.properties.get<String>("mod.id")
+val modVersion = sc.properties.get<String>("mod.version")
 
 version = "$modVersion+${sc.current.version}"
-group = text("group")
+group = sc.properties.get<String>("mod.group")
 base.archivesName = modId
 
 val requiredJava: JavaVersion = when {
@@ -55,24 +45,18 @@ loom {
 }
 
 dependencies {
+	// The latest release on Modrinth for this Minecraft version.
+	fun modrinth(slug: String): Dependency =
+		requireNotNull(fletchingTable.modrinth(slug)) { "No $slug release on Modrinth for Minecraft ${sc.current.version}" }
+
 	minecraft("com.mojang:minecraft:${sc.current.version}")
 	loomx.applyMojangMappings()
 	modImplementation("net.fabricmc:fabric-loader:${sc.properties.get<String>("deps.fabric_loader")}")
+	// From Fabric's maven: the Modrinth jar nests its modules.
+	modImplementation("net.fabricmc.fabric-api:fabric-api:${sc.properties.get<String>("deps.fabric_api")}")
 
-	modDependencies.forEach { dependency ->
-		val slug = dependency["slug"] as String
-		if (slug == "fabric-api") {
-			// From Fabric's maven: the Modrinth jar nests its modules.
-			modImplementation("net.fabricmc.fabric-api:fabric-api:${sc.properties.get<String>("deps.fabric_api")}")
-		} else if (dependency["compile"] != false) {
-			// The latest release for this Minecraft version.
-			val resolved = requireNotNull(fletchingTable.modrinth(slug)) {
-				"No $slug release on Modrinth for Minecraft ${sc.current.version}"
-			}
-			modCompileOnly(resolved)
-			if (dependency["type"] == "required") modLocalRuntime(resolved)
-		}
-	}
+	modCompileOnly(modrinth("modmenu"))
+	modLocalRuntime(modrinth("modmenu"))
 
 	testImplementation(platform("org.junit:junit-bom:${sc.properties.get<String>("deps.junit")}"))
 	testImplementation("org.junit.jupiter:junit-jupiter")
@@ -96,37 +80,6 @@ java {
 	}
 }
 
-fun metadata(): Map<String, Any> {
-	val url = "https://github.com/${text("github")}"
-	val depends = linkedMapOf(
-		"fabricloader" to ">=${sc.properties.get<String>("deps.fabric_loader")}",
-		"minecraft" to sc.properties.get<String>("mod.mc_compat"),
-		"java" to ">=${requiredJava.majorVersion}",
-	)
-	val suggests = linkedMapOf<String, String>()
-	modDependencies.forEach { dependency ->
-		val id = (dependency["mod_id"] ?: dependency["slug"]) as String
-		val range = (dependency["range"] ?: "*") as String
-		if (dependency["type"] == "required") depends[id] = range else suggests[id] = range
-	}
-	val result = linkedMapOf<String, Any>(
-		"id" to modId,
-		"version" to project.version.toString(),
-		"name" to text("name"),
-		"description" to text("description"),
-		"authors" to listOf(text("author")),
-		"contact" to mapOf("homepage" to url, "sources" to url, "issues" to "$url/issues"),
-		"license" to text("license"),
-		"environment" to mapOf("client" to "client", "server" to "server", "both" to "*").getValue(text("environment")),
-		"depends" to depends,
-		"suggests" to suggests,
-	)
-	if (rootProject.file("src/main/resources/assets/$modId/icon.png").exists()) {
-		result["icon"] = "assets/$modId/icon.png"
-	}
-	return result
-}
-
 tasks {
 	test {
 		useJUnitPlatform()
@@ -136,20 +89,14 @@ tasks {
 	}
 
 	processResources {
-		val metadataJson = JsonOutput.toJson(metadata())
-		val javaVersion = requiredJava.majorVersion
-		inputs.property("metadata", metadataJson)
-		inputs.property("java", javaVersion)
-		filesMatching("*.mixins.json") { expand("java" to javaVersion) }
-		doLast {
-			// fabric.mod.json in src/ only lists code (entrypoints, mixins); mod.yml supplies the rest.
-			val file = destinationDir.resolve("fabric.mod.json")
-			@Suppress("UNCHECKED_CAST")
-			val json = LinkedHashMap(JsonSlurper().parse(file) as Map<String, Any>)
-			@Suppress("UNCHECKED_CAST")
-			json.putAll(JsonSlurper().parseText(metadataJson) as Map<String, Any>)
-			file.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(json)))
-		}
+		val props = mapOf(
+			"version" to project.version.toString(),
+			"minecraft" to sc.properties.get<String>("mod.mc_compat"),
+			"java" to requiredJava.majorVersion,
+			"loader" to sc.properties.get<String>("deps.fabric_loader"),
+		)
+		inputs.properties(props)
+		filesMatching(listOf("fabric.mod.json", "*.mixins.json")) { expand(props) }
 	}
 
 	jar {

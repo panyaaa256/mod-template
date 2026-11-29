@@ -1,0 +1,10 @@
+{
+	"title": "Template Mod",
+	"description": "Describe in one English sentence what this mod does.",
+	"categories": ["utility"],
+	"additional_categories": [],
+	"license_id": "MIT",
+	"source_url": "https://github.com/panyaaa256/template",
+	"issues_url": "https://github.com/panyaaa256/template/issues",
+	"wiki_url": null
+}

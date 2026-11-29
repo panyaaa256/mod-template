@@ -1,5 +1,3 @@
-import org.yaml.snakeyaml.Yaml
-
 pluginManagement {
 	repositories {
 		maven("https://maven.fabricmc.net/") { name = "Fabric" }
@@ -14,31 +12,19 @@ pluginManagement {
 	}
 }
 
-buildscript {
-	repositories { mavenCentral() }
-	dependencies { classpath("org.yaml:snakeyaml:2.4") }
-}
-
 plugins {
 	id("dev.kikugie.stonecutter") version "0.9.8"
 	id("dev.kikugie.loom-back-compat") version "0.4.2"
 	id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-val modConfig: Map<String, Any?> = rootDir.resolve("mod.yml").reader().use { Yaml().load(it) }
-gradle.extra["modConfig"] = modConfig
-
-val minecraftVersions = (modConfig["minecraft"] as List<*>).map {
-	require(it is String) { "mod.yml: quote every Minecraft version (got $it)" }
-	it
-}
-
 stonecutter {
 	create(rootProject) {
-		versions(*minecraftVersions.toTypedArray())
+		// Each version needs a table in stonecutter.properties.toml.
+		versions("1.21.11", "26.2", "26.3")
 		// Keep `stonecutter active` in stonecutter.gradle.kts the same.
-		vcsVersion = minecraftVersions.last()
+		vcsVersion = "26.3"
 	}
 }
 
-rootProject.name = modConfig["id"] as String
+rootProject.name = "template"

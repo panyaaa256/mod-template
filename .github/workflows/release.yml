@@ -9,51 +9,44 @@ on:
 permissions:
   contents: read
 
-jobs:
-  setup:
-    runs-on: ubuntu-24.04
-    outputs:
-      id: ${{ steps.config.outputs.id }}
-      name: ${{ steps.config.outputs.name }}
-      branches: ${{ steps.config.outputs.branches }}
-      multi_branch: ${{ steps.config.outputs.multi_branch }}
-      modrinth_id: ${{ steps.config.outputs.modrinth_id }}
-      dependencies: ${{ steps.config.outputs.dependencies }}
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
-        with:
-          java-version: '25'
-          distribution: 'microsoft'
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
-      - name: read mod.yml
-        id: config
-        run: bash ./gradlew -p tools checkVersion ciOutputs
+env:
+  MOD_ID: template
+  MOD_NAME: Template Mod
+  DISCORD_FOOTER: panyaaa256
 
+jobs:
   build:
-    needs: setup
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        include: ${{ fromJSON(needs.setup.outputs.branches) }}
+        include:
+          - name: main
+            ref: ''
+          # Older Minecraft versions on their own branches:
+          # - name: 1.21.5-1.21.8
+          #   ref: mc/1.21.5-1.21.8
     steps:
       # main is built at the tag, the older branches at their head.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ matrix.ref || github.ref }}
+      - name: check the mod version
+        env:
+          BRANCH: ${{ matrix.name }}
+        run: |
+          version=$(sed -n 's/^mod\.version = "\(.*\)"$/\1/p' stonecutter.properties.toml)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::$BRANCH has mod.version $version, but the tag is $GITHUB_REF_NAME"
+            exit 1
+          fi
+          mkdir -p release
+          git rev-parse HEAD > "release/$BRANCH.sha"
       - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           java-version: '25'
           distribution: 'microsoft'
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
-      - name: check the mod version
-        env:
-          BRANCH: ${{ matrix.name }}
-        run: |
-          bash ./gradlew -p tools checkVersion
-          mkdir -p release
-          git rev-parse HEAD > "release/$BRANCH.sha"
       - name: build
         run: bash ./gradlew build buildAndCollect
       - name: collect jars
@@ -64,7 +57,7 @@ jobs:
           path: release/
 
   publish:
-    needs: [setup, build]
+    needs: build
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -77,9 +70,10 @@ jobs:
           pattern: release-*
           path: release/
           merge-multiple: true
+      # Only with several branches: record which commit each one was built from.
       - name: tag the built commits
-        if: needs.setup.outputs.multi_branch == 'true'
         run: |
+          [ "$(ls release/*.sha | wc -l)" -gt 1 ] || exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           for sha_file in release/*.sha; do
@@ -102,10 +96,11 @@ jobs:
         id: jars
         run: echo "jars=$(cd release && ls *.jar | sort -V | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
 
+  # Skipped until the repository variable MODRINTH_PROJECT_ID is set.
   # Oldest Minecraft first, so that Modrinth lists the newest on top.
   modrinth:
-    needs: [setup, publish]
-    if: needs.setup.outputs.modrinth_id != ''
+    needs: publish
+    if: vars.MODRINTH_PROJECT_ID != ''
     runs-on: ubuntu-24.04
     strategy:
       max-parallel: 1
@@ -123,52 +118,61 @@ jobs:
         id: version
         env:
           JAR: ${{ matrix.jar }}
-          ID: ${{ needs.setup.outputs.id }}
         run: |
-          version="${JAR#"$ID"-}"
+          version="${JAR#"$MOD_ID"-}"
           echo "version=${version%.jar}" >> "$GITHUB_OUTPUT"
       # Minecraft versions, loader and environment are read from the jar.
       - uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3.1
         with:
-          modrinth-id: ${{ needs.setup.outputs.modrinth_id }}
+          modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
           files: release/${{ matrix.jar }}
-          name: ${{ needs.setup.outputs.name }} ${{ steps.version.outputs.version }}
+          name: ${{ env.MOD_NAME }} ${{ steps.version.outputs.version }}
           version: ${{ steps.version.outputs.version }}
           version-type: release
           changelog-file: CHANGELOG.md
           game-version-filter: releases
           retry-attempts: 5
           retry-delay: 30000
-          modrinth-dependencies: ${{ needs.setup.outputs.dependencies }}
+          modrinth-dependencies: |
+            fabric-api(required)
+            modmenu(optional)
 
   modrinth-page:
-    needs: [setup, publish]
-    if: needs.setup.outputs.modrinth_id != ''
+    needs: publish
+    if: vars.MODRINTH_PROJECT_ID != ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
-        with:
-          java-version: '25'
-          distribution: 'microsoft'
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
       - name: update the project page
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-        run: bash ./gradlew -p tools modrinthSync
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+        run: |
+          jq --rawfile body docs/modrinth.md '. + {body: $body}' .github/modrinth/project.json |
+            curl --fail-with-body -sS --retry 3 --retry-delay 15 -X PATCH \
+              -H "Authorization: $MODRINTH_TOKEN" \
+              -H "User-Agent: $GITHUB_REPOSITORY" \
+              -H 'Content-Type: application/json' \
+              --data-binary @- "https://api.modrinth.com/v2/project/$MODRINTH_PROJECT_ID"
 
   discord:
     needs: modrinth
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
-        with:
-          java-version: '25'
-          distribution: 'microsoft'
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
       - name: post to discord
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-        run: bash ./gradlew -p tools discordPost
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+        run: |
+          [ -n "$DISCORD_WEBHOOK_URL" ] || { echo 'DISCORD_WEBHOOK_URL is not set'; exit 0; }
+          # Discord limits an embed description to 4096 characters.
+          jq -n --rawfile changelog CHANGELOG.md \
+            --arg title "$MOD_NAME $GITHUB_REF_NAME" \
+            --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME" \
+            --arg modrinth "https://modrinth.com/mod/$MODRINTH_PROJECT_ID" \
+            --arg footer "$DISCORD_FOOTER" \
+            '{embeds: [{title: $title, url: $url, footer: {text: $footer},
+              description: (($changelog | rtrimstr("\n"))[0:3900] + "\n\n[Download on Modrinth](" + $modrinth + ")")}]}' |
+            curl --fail -sS -H 'Content-Type: application/json' --data-binary @- "$DISCORD_WEBHOOK_URL"

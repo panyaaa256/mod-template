@@ -2,7 +2,7 @@ plugins {
 	id("dev.kikugie.stonecutter")
 }
 
-// Must be the newest version in mod.yml.
+// The newest version in settings.gradle.kts.
 stonecutter active "26.3"
 
 // Renames between versions, so that code needs no `//? if` blocks for them:

@@ -1,6 +1,19 @@
 {
 	"schemaVersion": 1,
 	"id": "template",
+	"version": "${version}",
+	"name": "Template Mod",
+	"description": "Describe in one English sentence what this mod does.",
+	"authors": [
+		"panyaaa256"
+	],
+	"contact": {
+		"homepage": "https://github.com/panyaaa256/template",
+		"sources": "https://github.com/panyaaa256/template",
+		"issues": "https://github.com/panyaaa256/template/issues"
+	},
+	"license": "MIT",
+	"environment": "*",
 	"entrypoints": {
 		"main": [
 			"com.panyaaa256.template.TemplateMod"
@@ -11,5 +24,14 @@
 	},
 	"mixins": [
 		"template.mixins.json"
-	]
+	],
+	"depends": {
+		"fabricloader": ">=${loader}",
+		"minecraft": "${minecraft}",
+		"java": ">=${java}",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
 }
