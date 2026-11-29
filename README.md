@@ -27,6 +27,10 @@ For a client-only or server-only mod, delete the other entrypoint and its source
 2. A table for each version in `stonecutter.properties.toml`
 3. `stonecutter active` in `stonecutter.gradle.kts`: the newest version
 
+### Renames between versions
+
+Write the code for the newest version. When a name differs in an older version, add a replacement to `stonecutter.gradle.kts`. It is a plain string replacement over all sources, so keep the strings specific.
+
 ### Dependency versions
 
 Versions are fixed per Minecraft version in `stonecutter.properties.toml`. Raise them when you add a Minecraft version, or when you need a fix or a new feature.
@@ -69,7 +73,7 @@ List them in `src/main/resources/<id>.mixins.json`.
 
 ### Access widener
 
-Put it in `src/main/resources/<id>.accesswidener` and add `"accessWidener": "<id>.accesswidener"` to `fabric.mod.json`. Without that line it only applies at compile time.
+Put it in `src/main/resources/<id>.accesswidener`, starting with the header `classTweaker v1 official`, and add `"accessWidener": "<id>.accesswidener"` to `fabric.mod.json`. Without that line it only applies at compile time.
 
 ### Icon
 
