@@ -1,0 +1,10 @@
+{
+	"required": true,
+	"package": "com.panyaaa256.template.mixin",
+	"compatibilityLevel": "JAVA_${java}",
+	"mixins": [],
+	"client": [],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

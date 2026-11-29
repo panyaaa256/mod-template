@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "template",
+	"entrypoints": {
+		"main": [
+			"com.panyaaa256.template.TemplateMod"
+		],
+		"client": [
+			"com.panyaaa256.template.client.TemplateModClient"
+		]
+	},
+	"mixins": [
+		"template.mixins.json"
+	]
+}
