@@ -1,32 +1,27 @@
-# The only file to edit for each mod. Gradle and CI read it directly.
-# Fill it in, then run `./gradlew -p tools setupMod` once.
+# Fill this in, then run `./gradlew -p tools setupMod` once.
 
-id: template                 # mod id: lower case letters, digits, _ or -. Do not change after release
+id: template                 # Do not change after release
 name: Template Mod
-version: 0.1.0               # Must match the release tag v<version>
-description: Describe in one English sentence what this mod does.   # 25+ characters, also the Modrinth summary
+version: 0.1.0               # Release tag: v<version>
+description: Describe in one English sentence what this mod does.   # 25+ characters
 author: panyaaa256
 group: com.panyaaa256
 license: MIT
 environment: client          # client | server (dedicated server only) | both
 github: panyaaa256/template  # owner/repo
-public: false                # true: the Modrinth page links to the source and issues
+public: false                # true: Modrinth links to the source
 
-# Supported Minecraft versions, oldest first, always quoted.
-# Pick from the versions in stonecutter.properties.toml.
+# Oldest first, quoted, from stonecutter.properties.toml
 minecraft:
   - "1.21.11"
   - "26.2"
   - "26.3"
 
-# Only if versions with large API differences live on their own branches, e.g. mc/1.21.5-1.21.8
+# Branches for older versions, e.g. mc/1.21.5-1.21.8
 older_branches: []
 
-# Mod dependencies. slug is the Modrinth slug.
-#   type: required | optional
-#   mod_id: mod id in fabric.mod.json, if it differs from the slug
-#   range: version range (default "*")
-#   compile: false to leave it off the compile classpath
+# slug: Modrinth slug, type: required | optional
+# Optional keys: mod_id (if it differs from the slug), range, compile: false
 dependencies:
   - slug: fabric-api
     type: required
@@ -35,10 +30,10 @@ dependencies:
 
 modrinth:
   slug: template
-  project_id: ""             # Written by the modrinthCreate task. Nothing goes to Modrinth while empty
+  project_id: ""             # Set by modrinthCreate. Empty: no Modrinth upload
   categories: [utility]      # At most 3
-  ai_disclosure: []          # Parts made with AI: code, assets, text
-  visibility: approved       # Visibility after approval: approved | unlisted
+  ai_disclosure: []          # code, assets, text
+  visibility: approved       # After approval: approved | unlisted
 
 discord:
   footer: ""                 # Default: author

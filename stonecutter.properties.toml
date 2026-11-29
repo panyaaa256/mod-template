@@ -1,13 +1,8 @@
-# Toolchain versions and the catalog of supported Minecraft versions.
-# Mods choose from this catalog in mod.yml; update it here when new versions appear.
-# Other mod dependencies are looked up on Modrinth by Fletching Table.
-
 deps.fabric_loader = "0.19.3"
 loomx.loom_version = "1.17.19"
 deps.junit = "6.1.3"
 
-# mod.mc_compat: Minecraft range written into fabric.mod.json
-# deps.fabric_api: https://fabricmc.net/develop
+# The Minecraft versions mod.yml can choose from. Fabric API: https://fabricmc.net/develop
 
 ["1.20.6"]
 mod.mc_compat = ">=1.20.5 <=1.20.6"

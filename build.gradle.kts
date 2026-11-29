@@ -6,8 +6,6 @@ plugins {
 	id("dev.kikugie.fletching-table.dependency")
 }
 
-// This script runs once per Minecraft version (versions/<mc>/).
-// Mod settings come from mod.yml; toolchain versions from stonecutter.properties.toml.
 @Suppress("UNCHECKED_CAST")
 val mod = gradle.extra["modConfig"] as Map<String, Any?>
 fun text(key: String): String = requireNotNull(mod[key]?.toString()) { "mod.yml: $key is missing" }
@@ -67,12 +65,11 @@ dependencies {
 			// From Fabric's maven: the Modrinth jar nests its modules.
 			modImplementation("net.fabricmc.fabric-api:fabric-api:${sc.properties.get<String>("deps.fabric_api")}")
 		} else if (dependency["compile"] != false) {
-			// Latest Modrinth release for this Minecraft version (Fletching Table).
+			// The latest release for this Minecraft version.
 			val resolved = requireNotNull(fletchingTable.modrinth(slug)) {
 				"No $slug release on Modrinth for Minecraft ${sc.current.version}"
 			}
 			modCompileOnly(resolved)
-			// Required mods also have to be present in runClient / runServer.
 			if (dependency["type"] == "required") modLocalRuntime(resolved)
 		}
 	}
@@ -83,7 +80,6 @@ dependencies {
 	testImplementation("net.fabricmc:fabric-loader-junit:${sc.properties.get<String>("deps.fabric_loader")}")
 }
 
-// Tests can use the client source set too.
 sourceSets {
 	test {
 		compileClasspath += sourceSets["client"].output + sourceSets["client"].compileClasspath
@@ -100,7 +96,6 @@ java {
 	}
 }
 
-/** The fields of fabric.mod.json that come from mod.yml. */
 fun metadata(): Map<String, Any> {
 	val url = "https://github.com/${text("github")}"
 	val depends = linkedMapOf(
@@ -165,7 +160,6 @@ tasks {
 		}
 	}
 
-	// Collects this version's jars into the root build/libs/<mod version>/.
 	register<Copy>("buildAndCollect") {
 		group = "build"
 		description = "Builds mod jars and copies them to build/libs/{mod version}/"

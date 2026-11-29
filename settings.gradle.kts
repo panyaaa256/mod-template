@@ -16,18 +16,15 @@ pluginManagement {
 
 buildscript {
 	repositories { mavenCentral() }
-	// Reads mod.yml.
 	dependencies { classpath("org.yaml:snakeyaml:2.4") }
 }
 
 plugins {
 	id("dev.kikugie.stonecutter") version "0.9.8"
-	// Picks the remapping Loom for obfuscated versions (<26.1) and the plain one for newer ones.
 	id("dev.kikugie.loom-back-compat") version "0.4.2"
 	id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-// The mod settings, shared with the build scripts.
 val modConfig: Map<String, Any?> = rootDir.resolve("mod.yml").reader().use { Yaml().load(it) }
 gradle.extra["modConfig"] = modConfig
 
@@ -39,7 +36,6 @@ val minecraftVersions = (modConfig["minecraft"] as List<*>).map {
 stonecutter {
 	create(rootProject) {
 		versions(*minecraftVersions.toTypedArray())
-		// The newest version is the one the sources are written against.
 		// Keep `stonecutter active` in stonecutter.gradle.kts the same.
 		vcsVersion = minecraftVersions.last()
 	}

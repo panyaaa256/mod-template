@@ -1,6 +1,3 @@
-# Push the tag v<version> on main to release (see docs/releasing.md):
-# GitHub Release -> Modrinth versions and page -> Discord.
-# Everything mod-specific comes from mod.yml.
 name: release
 on:
   push:
@@ -80,7 +77,6 @@ jobs:
           pattern: release-*
           path: release/
           merge-multiple: true
-      # Only with several branches: record which commit each branch's jars came from.
       - name: tag the built commits
         if: needs.setup.outputs.multi_branch == 'true'
         run: |
@@ -102,13 +98,11 @@ jobs:
             gh release create "$GITHUB_REF_NAME" release/*.jar \
               --verify-tag --title "$GITHUB_REF_NAME" --notes-file CHANGELOG.md
           fi
-      # Sorted by Minecraft version (1.21.8 before 1.21.10).
       - name: list the jars
         id: jars
         run: echo "jars=$(cd release && ls *.jar | sort -V | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
 
-  # One Modrinth version per jar, uploaded oldest Minecraft first so that the
-  # newest is listed on top. Skipped while modrinth.project_id is empty.
+  # Oldest Minecraft first, so that Modrinth lists the newest on top.
   modrinth:
     needs: [setup, publish]
     if: needs.setup.outputs.modrinth_id != ''

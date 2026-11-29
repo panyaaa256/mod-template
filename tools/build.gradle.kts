@@ -1,6 +1,3 @@
-// Tasks driven by mod.yml, used both by hand and by the GitHub workflows.
-// Run from the repository root: ./gradlew -p tools <task>
-//
 // Modrinth tasks read the token from MODRINTH_TOKEN, or ~/.config/modrinth/token.
 
 import groovy.json.JsonOutput
@@ -30,8 +27,6 @@ val environments = mapOf(
 	"both" to Triple("required", "required", "client_and_server"),
 )
 
-// ---------------------------------------------------------------- mod.yml
-
 @Suppress("UNCHECKED_CAST")
 fun Map<String, Any?>.section(key: String) = (this[key] as Map<String, Any?>?).orEmpty()
 
@@ -42,7 +37,6 @@ fun Map<String, Any?>.text(key: String) = this[key]?.toString().orEmpty()
 @Suppress("UNCHECKED_CAST")
 fun Map<String, Any?>.dependencyList() = list("dependencies").map { it as Map<String, Any?> }
 
-/** Reads mod.yml and fails with every problem found in it. */
 fun loadConfig(): Map<String, Any?> {
 	val config: Map<String, Any?> = configFile.reader().use { Yaml().load(it) }
 	val errors = mutableListOf<String>()
@@ -74,13 +68,10 @@ fun loadConfig(): Map<String, Any?> {
 	return config
 }
 
-/** JSON indented with tabs. */
 fun prettyJson(value: Any): String =
 	JsonOutput.prettyPrint(JsonOutput.toJson(value)).replace(Regex("(?m)^( {4})+")) { "\t".repeat(it.value.length / 4) } + "\n"
 
 fun File.replaceText(old: String, new: String) = writeText(readText().replace(old, new))
-
-// ---------------------------------------------------------------- setupMod
 
 fun setUp(config: Map<String, Any?>) {
 	val modId = config.text("id")
@@ -108,7 +99,6 @@ fun setUp(config: Map<String, Any?>) {
 			)
 		}
 		old.deleteRecursively()
-		// Remove the directories of the old group if they are now empty.
 		generateSequence(old.parentFile) { it.parentFile }
 			.takeWhile { it != javaRoot }
 			.forEach { if (it.list()?.isEmpty() == true) it.delete() }
@@ -119,7 +109,6 @@ fun setUp(config: Map<String, Any?>) {
 	resources.resolve("template.mixins.json").renameTo(mixins)
 	mixins.replaceText("com.panyaaa256.template", packageName)
 
-	// Drop the side the mod does not run on.
 	val entrypoints = linkedMapOf<String, Any>()
 	if (environment != "client") entrypoints["main"] = listOf("$packageName.$className")
 	if (environment != "server") entrypoints["client"] = listOf("$packageName.client.${className}Client")
@@ -160,8 +149,6 @@ fun setUp(config: Map<String, Any?>) {
 	println("Set up $modId in package $packageName.")
 }
 
-// ---------------------------------------------------------------- Modrinth
-
 val http: HttpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build()
 
 fun modrinthToken(): String {
@@ -171,7 +158,6 @@ fun modrinthToken(): String {
 	return file.readText().trim()
 }
 
-/** Calls the Modrinth API and returns the parsed response, or null if it is empty. */
 fun modrinth(config: Map<String, Any?>, method: String, path: String, body: String? = null, contentType: String? = null): Any? {
 	val api = (System.getenv("MODRINTH_API") ?: "https://api.modrinth.com").trimEnd('/')
 	val github = config.text("github")
@@ -206,7 +192,6 @@ fun patchJson(config: Map<String, Any?>, path: String, value: Any) {
 	modrinth(config, "PATCH", path, JsonOutput.toJson(value), "application/json")
 }
 
-/** The project fields that the repository decides. */
 fun projectPage(config: Map<String, Any?>): Map<String, Any?> {
 	val url = if (config["public"] == true) "https://github.com/${config.text("github")}" else null
 	return linkedMapOf(
@@ -289,8 +274,6 @@ fun submitProject(config: Map<String, Any?>) {
 	println("Submitted for review.")
 }
 
-// ---------------------------------------------------------------- release workflow
-
 fun requireTag(): String =
 	(findProperty("tag") as String?) ?: System.getenv("GITHUB_REF_NAME") ?: throw GradleException("pass -Ptag=v<version>")
 
@@ -312,7 +295,6 @@ fun writeCiOutputs(config: Map<String, Any?>) {
 	if (file != null) File(file).appendText(outputs) else print(outputs)
 }
 
-/** Posts CHANGELOG.md to the webhook in DISCORD_WEBHOOK_URL. */
 fun postToDiscord(config: Map<String, Any?>) {
 	val webhook = System.getenv("DISCORD_WEBHOOK_URL")
 	if (webhook.isNullOrBlank()) {
@@ -343,8 +325,6 @@ fun postToDiscord(config: Map<String, Any?>) {
 	if (status !in 200..299) throw GradleException("Discord refused the post: $status")
 	println("Posted to Discord.")
 }
-
-// ---------------------------------------------------------------- tasks
 
 fun chore(name: String, help: String, action: (Map<String, Any?>) -> Unit) {
 	tasks.register(name) {
