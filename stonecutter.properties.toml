@@ -1,5 +1,5 @@
 mod.id = "template"
-mod.version = "0.1.0"
+mod.version = "0.1.2"
 mod.group = "com.panyaaa256"
 
 deps.fabric_loader = "0.20.1"
