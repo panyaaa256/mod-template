@@ -2,19 +2,14 @@ pluginManagement {
 	repositories {
 		maven("https://maven.fabricmc.net/") { name = "Fabric" }
 		maven("https://maven.kikugie.dev/releases") { name = "KikuGie Releases" }
-		// Fletching Table is only published to the snapshots repository.
-		maven("https://maven.kikugie.dev/snapshots") { name = "KikuGie Snapshots" }
 		mavenCentral()
 		gradlePluginPortal()
-	}
-	plugins {
-		id("dev.kikugie.fletching-table.dependency") version "0.2.0-alpha.9"
 	}
 }
 
 plugins {
-	id("dev.kikugie.stonecutter") version "0.9.8"
-	id("dev.kikugie.loom-back-compat") version "0.4.2"
+	id("dev.kikugie.stonecutter") version "0.10"
+	id("dev.kikugie.loom-back-compat") version "0.4.3"
 	id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 

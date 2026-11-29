@@ -27,18 +27,34 @@ For a client-only or server-only mod, delete the other entrypoint and its source
 2. A table for each version in `stonecutter.properties.toml`
 3. `stonecutter active` in `stonecutter.gradle.kts`: the newest version
 
+### Dependency versions
+
+Versions are fixed per Minecraft version in `stonecutter.properties.toml`. Raise them when you add a Minecraft version, or when you need a fix or a new feature.
+
+| What | Where to look it up |
+|---|---|
+| Fabric API, Fabric Loader, Loom | https://fabricmc.net/develop |
+| Mods from Modrinth | the mod's "Versions" page, filtered by Minecraft version and Fabric |
+| Stonecutter, loom-back-compat | https://maven.kikugie.dev |
+
+If a Modrinth version number is used for more than one Minecraft version, put the version ID in the file instead, with the number in a comment.
+
+Tool plugins are in `settings.gradle.kts`; update Gradle with `./gradlew wrapper --gradle-version <version>`. Check them when a new Minecraft version does not build.
+
+The versions here are what the mod is built with. The versions players need are the ranges in `fabric.mod.json`, except Fabric Loader: its minimum follows `deps.fabric_loader`.
+
 ### Dependencies
 
-Add it in three places:
+Add the version to each table in `stonecutter.properties.toml`, then add the dependency in three places:
 
 1. `build.gradle.kts`, `dependencies`
 2. `fabric.mod.json`, `depends` or `suggests`
 3. `release.yml`, `modrinth-dependencies`
 
 ```kotlin
-// From Modrinth, latest release for each Minecraft version
-modCompileOnly(modrinth("modmenu"))
-modLocalRuntime(modrinth("modmenu"))   // also load it in runClient
+// From Modrinth
+modCompileOnly("maven.modrinth:<slug>:${sc.properties["deps.<name>"]}")
+modLocalRuntime("maven.modrinth:<slug>:${sc.properties["deps.<name>"]}")   // also load it in runClient
 
 // From another Maven repository: add the repository to `repositories` too
 modImplementation("group:artifact:version")

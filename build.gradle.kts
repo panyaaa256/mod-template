@@ -1,13 +1,12 @@
 plugins {
 	id("dev.kikugie.loom-back-compat")
-	id("dev.kikugie.fletching-table.dependency")
 }
 
-val modId = sc.properties.get<String>("mod.id")
-val modVersion = sc.properties.get<String>("mod.version")
+val modId = sc.properties["mod.id"]
+val modVersion = sc.properties["mod.version"]
 
 version = "$modVersion+${sc.current.version}"
-group = sc.properties.get<String>("mod.group")
+group = sc.properties["mod.group"]
 base.archivesName = modId
 
 val requiredJava: JavaVersion = when {
@@ -45,23 +44,19 @@ loom {
 }
 
 dependencies {
-	// The latest release on Modrinth for this Minecraft version.
-	fun modrinth(slug: String): Dependency =
-		requireNotNull(fletchingTable.modrinth(slug)) { "No $slug release on Modrinth for Minecraft ${sc.current.version}" }
-
 	minecraft("com.mojang:minecraft:${sc.current.version}")
 	loomx.applyMojangMappings()
-	modImplementation("net.fabricmc:fabric-loader:${sc.properties.get<String>("deps.fabric_loader")}")
+	modImplementation("net.fabricmc:fabric-loader:${sc.properties["deps.fabric_loader"]}")
 	// From Fabric's maven: the Modrinth jar nests its modules.
-	modImplementation("net.fabricmc.fabric-api:fabric-api:${sc.properties.get<String>("deps.fabric_api")}")
+	modImplementation("net.fabricmc.fabric-api:fabric-api:${sc.properties["deps.fabric_api"]}")
 
-	modCompileOnly(modrinth("modmenu"))
-	modLocalRuntime(modrinth("modmenu"))
+	modCompileOnly("maven.modrinth:modmenu:${sc.properties["deps.modmenu"]}")
+	modLocalRuntime("maven.modrinth:modmenu:${sc.properties["deps.modmenu"]}")
 
-	testImplementation(platform("org.junit:junit-bom:${sc.properties.get<String>("deps.junit")}"))
+	testImplementation(platform("org.junit:junit-bom:${sc.properties["deps.junit"]}"))
 	testImplementation("org.junit.jupiter:junit-jupiter")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-	testImplementation("net.fabricmc:fabric-loader-junit:${sc.properties.get<String>("deps.fabric_loader")}")
+	testImplementation("net.fabricmc:fabric-loader-junit:${sc.properties["deps.fabric_loader"]}")
 }
 
 sourceSets {
@@ -91,9 +86,9 @@ tasks {
 	processResources {
 		val props = mapOf(
 			"version" to project.version.toString(),
-			"minecraft" to sc.properties.get<String>("mod.mc_compat"),
+			"minecraft" to sc.properties["mod.mc_compat"],
 			"java" to requiredJava.majorVersion,
-			"loader" to sc.properties.get<String>("deps.fabric_loader"),
+			"loader" to sc.properties["deps.fabric_loader"],
 		)
 		inputs.properties(props)
 		filesMatching(listOf("fabric.mod.json", "*.mixins.json")) { expand(props) }
